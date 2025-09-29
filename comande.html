@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gestion des Commandes – Dar Lakhlifi</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f172a; --panel:#111827; --muted:#1f2937; --border:#334155;
+      --text:#e5e7eb; --sub:#9ca3af; --brand:#38bdf8;
+      --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+      --chip:#0b1220; --input:#0b1220; --shadow:0 8px 24px rgba(0,0,0,.35); --radius:18px;
+      --row-ok: rgba(34,197,94,.10); --row-warn: rgba(245,158,11,.12); --row-bad: rgba(239,68,68,.10);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;background:linear-gradient(180deg,#0b1020,#0b1324 30%,#0f172a);
+      color:var(--text);font-family:Roboto,system-ui,-apple-system,Segoe UI,Arial,sans-serif;
+      -webkit-font-smoothing:antialiased; line-height:1.45;
+    }
+    .wrap{max-width:1260px;margin:32px auto;padding:0 16px}
+    header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:20px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:44px;height:44px;border-radius:12px;background:radial-gradient(120% 120% at 0% 0%, #38bdf8 0%, #0ea5e9 35%, #0369a1 100%);box-shadow:var(--shadow)}
+    h1{font-size:clamp(20px,2.8vw,28px);margin:0;font-weight:700;letter-spacing:.2px}
+    .sub{color:var(--sub);font-size:14px}
+    #now{font-variant-numeric:tabular-nums}
+
+    .grid{display:grid;grid-template-columns:1.1fr 1.6fr;gap:22px}
+    @media (max-width:1080px){ .grid{grid-template-columns:1fr} }
+
+    .card{background:linear-gradient(180deg,#0f172a,#0b1220);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+    .card h2{margin:0 0 10px 0;font-size:18px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    @media (max-width:720px){ .row,.row-3{grid-template-columns:1fr} }
+
+    label{font-size:13px;color:var(--sub);display:block;margin:10px 0 6px}
+    input,select,textarea{width:100%;background:var(--input);border:1px solid var(--border);color:var(--text);padding:12px 12px;border-radius:12px;outline:none}
+    textarea{min-height:92px;resize:vertical}
+
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    .btn{appearance:none;border:1px solid var(--border);background:linear-gradient(180deg,#111827,#0c1627);color:var(--text);padding:12px 14px;border-radius:12px;cursor:pointer;font-weight:600;font-size:14px;box-shadow:var(--shadow);transition:.18s transform ease,.18s filter ease}
+    .btn:hover{filter:brightness(1.05)} .btn:active{transform:translateY(1px)}
+    .btn-primary{border-color:#0284c7;background:linear-gradient(180deg,#0ea5e9,#0284c7)}
+    .btn-danger{border-color:#7f1d1d;background:linear-gradient(180deg,#b91c1c,#7f1d1d)}
+    .btn-ghost{background:transparent}
+    .spacer{flex:1}
+
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{background:var(--chip);border:1px solid var(--border);color:var(--sub);padding:8px 12px;border-radius:999px;font-size:13px;cursor:pointer;user-select:none}
+    .chip.active{color:var(--text);border-color:#38bdf8;box-shadow:0 0 0 2px rgba(56,189,248,.2) inset}
+    .search{min-width:220px}
+
+    .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:14px}
+    table{width:100%;border-collapse:collapse;background:linear-gradient(180deg,#0f172a,#0b1220)}
+    th,td{padding:12px 12px;border-bottom:1px solid #203048;text-align:left;font-size:14px}
+    th{position:sticky;top:0;background:#0f172a;z-index:1}
+    tbody tr:hover{background:#0e1629}
+    .num{text-align:right}
+    .muted{color:var(--sub)}
+    .row-termine{background:var(--row-ok)}
+    .row-annule{background:var(--row-bad)}
+    .row-avenir{background:var(--row-warn)}
+    .empty{padding:16px;color:var(--sub);text-align:center}
+
+    .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:10px}
+    @media (max-width:920px){ .stat-grid{grid-template-columns:repeat(2,1fr)} }
+    .stat{background:#0b1220;border:1px solid var(--border);border-radius:14px;padding:12px}
+    .stat h3{margin:0 0 6px 0;font-size:13px;color:var(--sub)}
+    .stat .v{font-size:20px;font-weight:700}
+
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+    .modal .sheet{max-width:720px;width:100%;background:#0b1220;border:1px solid var(--border);border-radius:16px;padding:18px}
+    .modal.show{display:flex}
+
+    @media print{
+      body{background:#fff;color:#000}
+      .no-print{display:none!important}
+      .card{box-shadow:none;border:none}
+      .table-wrap{border:none}
+      th,td{border-color:#ddd}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="no-print">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Gestion des commandes – Dar Lakhlifi</h1>
+          <div class="sub">Simple • Rapide • Hors-ligne (LocalStorage)</div>
+        </div>
+      </div>
+      <div class="sub">Maintenant : <span id="now"></span></div>
+    </header>
+
+    <div class="grid">
+      <!-- ========= FORMULAIRE ========= -->
+      <section class="card" id="formCard">
+        <h2>Nouvelle commande</h2>
+
+        <div class="row">
+          <div>
+            <label for="name">Nom du client</label>
+            <input id="name" placeholder="Ex. Fatima Zahra" autocomplete="off">
+          </div>
+          <div>
+            <label for="phone">Téléphone</label>
+            <input id="phone" placeholder="Ex. 06 12 34 56 78" autocomplete="off">
+          </div>
+        </div>
+
+        <label for="content">Contenu de la commande</label>
+        <textarea id="content" placeholder="Ex. 1 poulet rôti + 20 pastillas, 1 salade..."></textarea>
+
+        <div class="row-3">
+          <div>
+            <label for="date">Date</label>
+            <input id="date" type="date">
+          </div>
+          <div>
+            <label for="type">Type de commande</label>
+            <select id="type">
+              <option value="Promotion">Promotion</option>
+              <option value="Gâteaux / Pâtisserie">Gâteaux / Pâtisserie</option>
+              <option value="Traiteur / Événements">Traiteur / Événements</option>
+              <option value="Spécial (sur commande)">Spécial (sur commande)</option>
+              <option value="Menu de lundi">Menu de lundi</option>
+              <option value="Menu de mardi">Menu de mardi</option>
+              <option value="Menu de mercredi">Menu de mercredi</option>
+              <option value="Menu de jeudi">Menu de jeudi</option>
+              <option value="Menu de vendredi">Menu de vendredi</option>
+              <option value="Menu de samedi">Menu de samedi</option>
+              <option value="Menu de dimanche">Menu de dimanche</option>
+            </select>
+          </div>
+          <div>
+            <label for="status">Statut</label>
+            <select id="status">
+              <option value="À venir">À venir</option>
+              <option value="Terminé">Terminé</option>
+              <option value="Annulé">Annulé</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div>
+            <label for="amount">Montant (MAD)</label>
+            <input id="amount" type="number" step="0.01" placeholder="Ex. 480">
+          </div>
+          <div>
+            <label for="deposit">Acompte (MAD)</label>
+            <input id="deposit" type="number" step="0.01" placeholder="Ex. 100">
+          </div>
+          <div>
+            <label>Reste à payer (MAD)</label>
+            <input id="due" disabled>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="addBtn">Ajouter</button>
+          <button class="btn" id="todayBtn">Afficher commandes du jour</button>
+          <button class="btn" id="backAllBtn" title="Revenir à toutes les commandes">Revenir à toutes les commandes</button>
+          <button class="btn" id="importBtn">Import rapide</button>
+          <div class="spacer"></div>
+          <button class="btn" id="csvBtn">Exporter CSV</button>
+          <button class="btn" id="pdfBtn">Exporter PDF</button>
+           <button id="printAllBtn" class="muted">Imprimer tout</button>
+          <button class="btn btn-danger" id="clearBtn">Vider tout</button>
+        </div>
+      </section>
+
+      <!-- ========= LISTE ========= -->
+      <section class="card">
+        <h2>Commandes</h2>
+
+        <div class="toolbar no-print">
+          <div class="chips" id="statusChips">
+            <div class="chip active" data-status="Tous">Tous</div>
+            <div class="chip" data-status="À venir">À venir</div>
+            <div class="chip" data-status="Terminé">Terminé</div>
+            <div class="chip" data-status="Annulé">Annulé</div>
+          </div>
+          <div class="spacer"></div>
+          <input class="search" id="search" placeholder="Rechercher (nom, téléphone, contenu)">
+        </div>
+
+        <div class="table-wrap">
+          <table id="table">
+            <thead>
+              <tr>
+                    <th>#</th>
+                <th>Date</th>
+                <th>Client</th>
+                <th>Téléphone</th>
+                <th>Contenu</th>
+                <th>Type</th>
+                <th>Statut</th>
+                <th class="num">Montant</th>
+                <th class="num">Acompte</th>
+                <th class="num">Reste</th>
+                <th class="no-print">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+          <div id="emptyMsg" class="empty" style="display:none">Aucune commande à afficher.</div>
+        </div>
+      </section>
+    </div>
+ <!-- ========= MODAL MODIFICATION ========= -->
+  <div class="modal" id="editModal">
+    <div class="sheet">
+      <h2>Modifier une commande</h2>
+      <input type="hidden" id="editId">
+      <label>Nom</label><input id="editName">
+      <label>Téléphone</label><input id="editPhone">
+      <label>Contenu</label><textarea id="editContent"></textarea>
+      <label>Date</label><input type="date" id="editDate">
+      <label>Type</label>
+      <select id="editType">
+        <option value="Promotion">Promotion</option>
+        <option value="Gâteaux / Pâtisserie">Gâteaux / Pâtisserie</option>
+        <option value="Traiteur / Événements">Traiteur / Événements</option>
+        <option value="Spécial (sur commande)">Spécial (sur commande)</option>
+        <option value="Menu de lundi">Menu de lundi</option>
+        <option value="Menu de mardi">Menu de mardi</option>
+        <option value="Menu de mercredi">Menu de mercredi</option>
+        <option value="Menu de jeudi">Menu de jeudi</option>
+        <option value="Menu de vendredi">Menu de vendredi</option>
+        <option value="Menu de samedi">Menu de samedi</option>
+        <option value="Menu de dimanche">Menu de dimanche</option>
+      </select>
+      <label>Statut</label>
+      <select id="editStatus">
+        <option value="À venir">À venir</option>
+        <option value="Terminé">Terminé</option>
+        <option value="Annulé">Annulé</option>
+      </select>
+      <label>Montant</label><input type="number" id="editAmount" step="0.01">
+      <label>Acompte</label><input type="number" id="editDeposit" step="0.01">
+
+      <div class="actions">
+        <button class="btn btn-primary" id="saveEdit">Enregistrer</button>
+        <button class="btn" id="cancelEdit">Annuler</button>
+      </div>
+    </div>
+  </div>
+    <!-- ========= RÉSUMÉ ========= -->
+    <section class="card" style="margin-top:22px">
+      <h2>Résumé</h2>
+      <div class="stat-grid" id="statsTop">
+        <div class="stat"><h3>Total commandes</h3><div class="v" id="s_count">0</div></div>
+        <div class="stat"><h3>Total Montants (MAD)</h3><div class="v" id="s_sum">0.00</div></div>
+        <div class="stat"><h3>À venir – nombre</h3><div class="v" id="s_avenir_count">0</div></div>
+        <div class="stat"><h3>À venir – montants (MAD)</h3><div class="v" id="s_avenir_sum">0.00</div></div>
+      </div>
+      <div class="stat-grid" style="margin-top:12px" id="statsStatus">
+        <div class="stat"><h3>Terminé – nombre</h3><div class="v" id="s_termine_count">0</div></div>
+        <div class="stat"><h3>Terminé – montants</h3><div class="v" id="s_termine_sum">0.00</div></div>
+        <div class="stat"><h3>Annulé – nombre</h3><div class="v" id="s_annule_count">0</div></div>
+        <div class="stat"><h3>Annulé – montants</h3><div class="v" id="s_annule_sum">0.00</div></div>
+      </div>
+      <div class="stat-grid" style="margin-top:12px" id="statsTypes">
+        <!-- rempli dynamiquement par type -->
+      </div>
+    </section>
+  </div>
+
+  <!-- ========= MODAL IMPORT ========= -->
+  <div class="modal" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <div class="sheet">
+      <h2 id="importTitle">Import rapide (copier/coller plusieurs clients)</h2>
+      <p class="sub" style="margin-top:-6px">Format (une commande par ligne) :</p>
+      <pre class="sub" style="white-space:pre-wrap;background:#0f172a;border:1px solid var(--border);padding:10px;border-radius:10px">
+Nom | Téléphone | Contenu | Date (JJ/MM/AAAA ou AAAA-MM-JJ) | Type | Statut | Montant | Acompte
+Ex.:
+Fatima | 0612345678 | 2x pastillas, 1x salade | 05/10/2025 | Promotion | À venir | 480 | 100</pre>
+      <textarea id="importText" placeholder="Collez vos lignes ici..."></textarea>
+      <div class="actions">
+        <button class="btn btn-primary" id="applyImport">Importer</button>
+        <button class="btn" id="closeImport">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========= MODAL TICKET ========= -->
+  <div class="modal" id="ticketModal" role="dialog" aria-modal="true" aria-labelledby="ticketTitle">
+    <div class="sheet" id="ticketSheet">
+      <h2 id="ticketTitle">Ticket de commande</h2>
+      <div id="ticketBody" style="white-space:pre-wrap;background:#0f172a;border:1px solid var(--border);padding:12px;border-radius:10px;margin-top:6px"></div>
+      <div class="actions">
+        <button class="btn" id="closeTicket">Fermer</button>
+        <button class="btn btn-primary" id="printTicket">Imprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Utils
+    const $ = s => document.querySelector(s);
+    const $$ = s => document.querySelectorAll(s);
+    const fmtMAD = n => (Number(n)||0).toFixed(2);
+    const todayISO = () => new Date().toISOString().slice(0,10);
+    const toISO = (s) => {
+      if(!s) return todayISO();
+      if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if(m){ const [_,d,mo,y] = m; return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+      return todayISO();
+    };
+    const isoToHuman = iso => { const [y,m,d] = iso.split('-'); return `${d}/${m}/${y}`; };
+
+    // Live now (date + time)
+    function tickNow(){
+      const now = new Date();
+      $('#now').textContent = now.toLocaleString('fr-FR', {
+        weekday:'long', day:'2-digit', month:'2-digit', year:'numeric',
+        hour:'2-digit', minute:'2-digit', second:'2-digit'
+      });
+    }
+    tickNow(); setInterval(tickNow, 1000);
+
+    // ---------- State
+    let orders = JSON.parse(localStorage.getItem('dl_orders_v2')||'[]');
+    let filterStatus = 'Tous';
+    let searchTerm = '';
+    let showingTodayOnly = false;
+
+    // ---------- DOM init
+    $('#date').value = todayISO();
+
+    // live calc due
+    const recalcDue = () => {
+      const due = (Number($('#amount').value||0) - Number($('#deposit').value||0));
+      $('#due').value = fmtMAD(Math.max(due,0));
+    };
+    $('#amount').addEventListener('input', recalcDue);
+    $('#deposit').addEventListener('input', recalcDue);
+
+    // ---------- Row class by status
+    function rowClass(status){
+      if(status==='Terminé') return 'row-termine';
+      if(status==='Annulé') return 'row-annule';
+      if(status==='À venir') return 'row-avenir';
+      return '';
+    }
+
+    // ---------- Save & render
+    function save(){ localStorage.setItem('dl_orders_v2', JSON.stringify(orders)); }
+
+    function render(){
+      const tb = $('#tbody');
+      tb.innerHTML = '';
+      let visible = 0;
+
+      const term = searchTerm.trim().toLowerCase();
+
+      const data = orders
+        .filter(o => filterStatus==='Tous' || o.status===filterStatus)
+        .filter(o => {
+          if(!term) return true;
+          return [o.name,o.phone,o.content,o.type,o.status].some(v=>String(v).toLowerCase().includes(term));
+        })
+        .sort((a,b)=> a.date.localeCompare(b.date));
+
+      data.forEach((o, i) => {
+  visible++;
+  const tr = document.createElement('tr');
+  tr.className = rowClass(o.status);
+  tr.innerHTML = `
+    <td>${i+1}</td>
+    <td>${isoToHuman(o.date)}</td>
+    <td>${o.name||''}</td>
+    <td class="muted">${o.phone||''}</td>
+    <td>${o.content||''}</td>
+    <td class="muted">${o.type||''}</td>
+    <td>${o.status}</td>
+    <td class="num">${fmtMAD(o.amount)}</td>
+    <td class="num">${fmtMAD(o.deposit)}</td>
+    <td class="num">${fmtMAD(Math.max((o.amount||0)-(o.deposit||0),0))}</td>
+    <td class="no-print">
+      <button class="btn btn-ghost" title="modifier"  data-edit="${o.id}">✏️</button>
+      <button class="btn btn-ghost" title="Terminer" data-ok="${o.id}">✅</button>
+      <button class="btn btn-ghost" title="Annuler" data-ko="${o.id}">❌</button>
+      <button class="btn btn-ghost" title="Ticket" data-ticket="${o.id}">📝</button>
+      <button class="btn btn-ghost" title="Supprimer" data-del="${o.id}">🗑️</button>
+    </td>`;
+  tb.appendChild(tr);
+});
+
+      $('#emptyMsg').style.display = visible ? 'none' : 'block';
+
+      // wire row actions
+      $$('#tbody [data-del]').forEach(btn=>{
+        btn.onclick = () => { const id = btn.getAttribute('data-del'); orders = orders.filter(o=>String(o.id)!==String(id)); save(); render(); updateStats(); };
+      });
+      $$('#tbody [data-ok]').forEach(btn=>{
+        btn.onclick = () => { const id = btn.getAttribute('data-ok'); const o = orders.find(x=>String(x.id)===String(id)); if(o){ o.status='Terminé'; save(); render(); updateStats(); } };
+      });
+      $$('#tbody [data-ko]').forEach(btn=>{
+        btn.onclick = () => { const id = btn.getAttribute('data-ko'); const o = orders.find(x=>String(x.id)===String(id)); if(o){ o.status='Annulé'; save(); render(); updateStats(); } };
+      });
+      $$('#tbody [data-ticket]').forEach(btn=>{
+        btn.onclick = () => {
+          const id = btn.getAttribute('data-ticket'); const o = orders.find(x=>String(x.id)===String(id)); if(!o) return;
+          const text =
+`DAR LAKHLIFI – Ticket de commande
+--------------------------------
+Date: ${isoToHuman(o.date)}
+Client: ${o.name}
+Téléphone: ${o.phone}
+
+Contenu:
+${o.content}
+
+Type: ${o.type}
+Statut: ${o.status}
+
+Montant: ${fmtMAD(o.amount)} MAD
+Acompte: ${fmtMAD(o.deposit)} MAD
+Reste: ${fmtMAD(Math.max((o.amount||0)-(o.deposit||0),0))} MAD
+`;
+          $('#ticketBody').textContent = text;
+          $('#ticketModal').classList.add('show');
+        };
+      });
+    }
+
+    // ---------- Stats
+    function sum(arr, key){ return arr.reduce((s,o)=> s + Number(o[key]||0), 0); }
+    function updateStats(){
+      const all = orders.slice();
+      const totalCount = all.length;
+      const totalSum = sum(all, 'amount');
+
+      const avenir = all.filter(o=>o.status==='À venir');
+      const avCount = avenir.length;
+      const avSum = sum(avenir,'amount');
+
+      const term = all.filter(o=>o.status==='Terminé');
+      const an = all.filter(o=>o.status==='Annulé');
+
+      $('#s_count').textContent = totalCount;
+      $('#s_sum').textContent = fmtMAD(totalSum);
+      $('#s_avenir_count').textContent = avCount;
+      $('#s_avenir_sum').textContent = fmtMAD(avSum);
+
+      $('#s_termine_count').textContent = term.length;
+      $('#s_termine_sum').textContent = fmtMAD(sum(term,'amount'));
+      $('#s_annule_count').textContent = an.length;
+      $('#s_annule_sum').textContent = fmtMAD(sum(an,'amount'));
+
+      // par type
+      const byType = {};
+      for(const o of all){
+        byType[o.type] = byType[o.type] || {count:0,sum:0};
+        byType[o.type].count++; byType[o.type].sum += Number(o.amount||0);
+      }
+      const typesEl = $('#statsTypes');
+      typesEl.innerHTML = '';
+      const typeOrder = [
+        'Promotion','Gâteaux / Pâtisserie','Traiteur / Événements','Spécial (sur commande)',
+        'Menu de lundi','Menu de mardi','Menu de mercredi','Menu de jeudi','Menu de vendredi','Menu de samedi','Menu de dimanche'
+      ];
+      for(const t of typeOrder){
+        const v = byType[t] || {count:0,sum:0};
+        const div = document.createElement('div');
+        div.className='stat';
+        div.innerHTML = `<h3>${t} – nombre</h3><div class="v">${v.count}</div><h3 style="margin-top:8px">Montants (MAD)</h3><div class="v">${fmtMAD(v.sum)}</div>`;
+        typesEl.appendChild(div);
+      }
+    }
+
+    // ---------- Initial render/stats
+    render(); updateStats();
+
+    // ---------- Add order
+    $('#addBtn').onclick = () => {
+      const o = {
+        id: Date.now(),
+        name: $('#name').value.trim(),
+        phone: $('#phone').value.trim(),
+        content: $('#content').value.trim(),
+        date: $('#date').value || todayISO(),
+        type: $('#type').value,
+        status: $('#status').value,
+        amount: Number($('#amount').value||0),
+        deposit: Number($('#deposit').value||0),
+      };
+      if(!o.name || !o.phone || !o.content){
+        alert('Nom, téléphone et contenu sont obligatoires.');
+        return;
+      }
+      orders.push(o);
+      save(); render(); updateStats();
+      // reset minimal
+      $('#content').value=''; $('#amount').value=''; $('#deposit').value=''; $('#due').value='';
+      $('#name').focus();
+    };
+
+    // ---------- Filters & search
+    $$('#statusChips .chip').forEach(ch=>{
+      ch.onclick = () => {
+        $$('#statusChips .chip').forEach(c=>c.classList.remove('active'));
+        ch.classList.add('active');
+        filterStatus = ch.getAttribute('data-status');
+        showingTodayOnly = false;
+        render(); updateStats();
+      };
+    });
+    $('#search').addEventListener('input', (e)=>{ searchTerm = e.target.value; render(); });
+
+    // ---------- Today quick filter
+    $('#todayBtn').onclick = ()=>{
+      const iso = todayISO();
+      searchTerm = ''; $('#search').value='';
+      filterStatus = 'Tous';
+      showingTodayOnly = true;
+      const has = orders.some(o=>o.date===iso);
+      render(); // render normal
+      if(!has){
+        $('#tbody').innerHTML='';
+        $('#emptyMsg').style.display = 'block';
+        $('#emptyMsg').textContent = "Aucune commande pour aujourd’hui.";
+      }else{
+        // show only today's
+        const rows = orders.filter(o=>o.date===iso);
+        const tb = $('#tbody'); tb.innerHTML='';
+        rows.forEach(o=>{
+          const tr=document.createElement('tr');
+          tr.className = rowClass(o.status);
+          tr.innerHTML = `
+            <td>${isoToHuman(o.date)}</td>
+            <td>${o.name}</td>
+            <td class="muted">${o.phone}</td>
+            <td>${o.content}</td>
+            <td class="muted">${o.type}</td>
+            <td>${o.status}</td>
+            <td class="num">${fmtMAD(o.amount)}</td>
+            <td class="num">${fmtMAD(o.deposit)}</td>
+            <td class="num">${fmtMAD(Math.max((o.amount||0)-(o.deposit||0),0))}</td>
+            <td class="no-print">
+              <button class="btn btn-ghost" title="Terminer" data-ok="${o.id}">✅</button>
+              <button class="btn btn-ghost" title="Annuler" data-ko="${o.id}">❌</button>
+              <button class="btn btn-ghost" title="Ticket" data-ticket="${o.id}">📝</button>
+              <button class="btn btn-ghost" title="Supprimer" data-del="${o.id}">🗑️</button>
+            </td>`;
+          tb.appendChild(tr);
+        });
+        $('#emptyMsg').style.display='none';
+      }
+      updateStats();
+    };
+
+    // ---------- Back to all
+    $('#backAllBtn').onclick = ()=>{
+      showingTodayOnly = false;
+      $('#search').value=''; searchTerm='';
+      filterStatus='Tous';
+      $$('#statusChips .chip').forEach(c=>c.classList.toggle('active', c.getAttribute('data-status')==='Tous'));
+      $('#emptyMsg').textContent = 'Aucune commande à afficher.';
+      render(); updateStats();
+    };
+
+    // ---------- CSV Export
+    $('#csvBtn').onclick = ()=>{
+      const rows = [['Date','Nom','Téléphone','Contenu','Type','Statut','Montant','Acompte','Reste']];
+      const term = searchTerm.trim().toLowerCase();
+      const filtered = orders
+        .filter(o => filterStatus==='Tous' || o.status===filterStatus)
+        .filter(o => !term || [o.name,o.phone,o.content,o.type,o.status].some(v=>String(v).toLowerCase().includes(term)));
+      filtered.forEach(o=>{
+        rows.push([isoToHuman(o.date),o.name,o.phone,o.content,o.type,o.status,fmtMAD(o.amount),fmtMAD(o.deposit),fmtMAD(Math.max((o.amount||0)-(o.deposit||0),0))]);
+      });
+      const csv = rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `commandes_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click(); URL.revokeObjectURL(a.href);
+    };
+
+    // ---------- PDF Export (print)
+    $('#pdfBtn').onclick = ()=>{ window.print(); };
+
+    // ---------- Clear all
+    $('#clearBtn').onclick = ()=>{
+      if(confirm('Confirmer la suppression de TOUTES les commandes ?')){
+        orders = []; save(); render(); updateStats();
+      }
+    };
+
+    // ---------- Import modal
+    const modal = $('#importModal');
+    $('#importBtn').onclick = ()=>{ modal.classList.add('show'); $('#importText').value=''; };
+    $('#closeImport').onclick = ()=> modal.classList.remove('show');
+    $('#applyImport').onclick = ()=>{
+      const lines = $('#importText').value.split('\n').map(l=>l.trim()).filter(Boolean);
+      let added=0;
+      for(const line of lines){
+        const parts = line.split('|').map(s=>s.trim());
+        if(parts.length<3) continue;
+        const [name, phone, content, date, type, status, amount, deposit] = parts;
+        orders.push({
+          id: Date.now()+Math.random(),
+          name: name||'',
+          phone: phone||'',
+          content: content||'',
+          date: toISO(date||todayISO()),
+          type: type || 'Promotion',
+          status: status || 'À venir',
+          amount: Number((amount||'0').toString().replace(',','.')),
+          deposit: Number((deposit||'0').toString().replace(',','.')),
+        });
+        added++;
+      }
+      save(); render(); updateStats(); modal.classList.remove('show');
+      if(!added) alert('Aucune ligne valide détectée. Vérifiez le format.');
+    };
+
+    // ---------- Ticket modal
+    const ticketModal = $('#ticketModal');
+    $('#closeTicket').onclick = ()=> ticketModal.classList.remove('show');
+    $('#printTicket').onclick = ()=> window.print();
+
+// EDIT
+      $$('#tbody [data-edit]').forEach(btn=>{
+        btn.onclick=()=>{
+          const id=btn.getAttribute('data-edit');
+          const o=orders.find(x=>x.id==id);
+          if(!o) return;
+          $('#editId').value=o.id;
+          $('#editName').value=o.name;
+          $('#editPhone').value=o.phone;
+          $('#editContent').value=o.content;
+          $('#editDate').value=o.date;
+          $('#editType').value=o.type;
+          $('#editStatus').value=o.status;
+          $('#editAmount').value=o.amount;
+          $('#editDeposit').value=o.deposit;
+          $('#editModal').classList.add('show');
+        }
+      });
+   
+
+    // save edit
+    $('#saveEdit').onclick=()=>{
+      const id=$('#editId').value;
+      const o=orders.find(x=>x.id==id);
+      if(!o) return;
+      o.name=$('#editName').value;
+      o.phone=$('#editPhone').value;
+      o.content=$('#editContent').value;
+      o.date=$('#editDate').value;
+      o.type=$('#editType').value;
+      o.status=$('#editStatus').value;
+      o.amount=Number($('#editAmount').value||0);
+      o.deposit=Number($('#editDeposit').value||0);
+      save(); render(); $('#editModal').classList.remove('show');
+    };
+    $('#cancelEdit').onclick=()=> $('#editModal').classList.remove('show');
+     function btn(symbol, label, onClick){ const b = document.createElement('button'); b.className='muted'; b.textContent=symbol; b.title=label; b.addEventListener('click', onClick); return b; }
+function printAll(){
+  const content = document.querySelector('.table-wrap').innerHTML;
+  const win = window.open('', '', 'width=900,height=650');
+  win.document.write(`
+    <html>
+      <head>
+        <title>Impression des commandes</title>
+        <style>
+          body{font-family:Arial,sans-serif;font-size:13px}
+          table{width:100%;border-collapse:collapse}
+          th,td{border:1px solid #000;padding:6px;text-align:left}
+          th{background:#eee}
+        </style>
+      </head>
+      <body>${content}</body>
+    </html>
+  `);
+  win.document.close();
+  win.print();
+}
+
+     document.getElementById('printAllBtn').addEventListener('click', printAll);
+  </script>
+</body>
+</html>
